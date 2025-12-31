@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ flipbook.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>{{ flipbook.title }}</h1>
+    <div>
+        <a href="{% url 'view_flipbook' %}?id={{ flipbook.pk }}" target="_blank" class="btn btn-success">
+            <i class="fas fa-eye"></i> View Flipbook
+        </a>
+        <div class="btn-group">
+            <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+                <i class="fas fa-cog"></i> Actions
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'edit_flipbook' flipbook.pk %}"><i class="fas fa-edit"></i> Edit Flipbook</a></li>
+                <li><a class="dropdown-item" href="{% url 'add_page' flipbook.pk %}"><i class="fas fa-plus"></i> Add Page</a></li>
+                <li><a class="dropdown-item" href="{% url 'flipbook_settings' flipbook.pk %}"><i class="fas fa-sliders-h"></i> Settings</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'delete_flipbook' flipbook.pk %}"><i class="fas fa-trash"></i> Delete Flipbook</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% if flipbook.description %}
+    <p class="lead">{{ flipbook.description }}</p>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Flipbook Info</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Created:</strong> {{ flipbook.created_at|date:"F d, Y" }}</p>
+                <p><strong>Updated:</strong> {{ flipbook.updated_at|date:"F d, Y" }}</p>
+                <p><strong>Pages:</strong> {{ flipbook.pages.count }}</p>
+                <p><strong>Status:</strong> 
+                    <span class="badge bg-{{ flipbook.is_public|yesno:"success,secondary" }}">
+                        {{ flipbook.is_public|yesno:"Public,Private" }}
+                    </span>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5>Cover Image</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if flipbook.cover_image %}
+                    <img src="{{ flipbook.cover_image.url }}" class="img-fluid rounded" alt="Cover Image" style="max-height: 200px;">
+                {% else %}
+                    <p class="text-muted">No cover image set</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<h3>Pages</h3>
+{% if flipbook.pages.all %}
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Page #</th>
+                    <th>Title</th>
+                    <th>Preview</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for page in flipbook.pages.all %}
+                <tr>
+                    <td>{{ page.page_number }}</td>
+                    <td>{{ page.title|default:"No title" }}</td>
+                    <td>
+                        <img src="{{ page.image.url }}" class="img-thumbnail" style="max-width: 100px; max-height: 60px;" alt="Page preview">
+                    </td>
+                    <td>
+                        <a href="{% url 'edit_page' page.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'delete_page' page.pk %}" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i> No pages added yet. <a href="{% url 'add_page' flipbook.pk %}">Add your first page</a>.
+    </div>
+{% endif %}
+{% endblock %}

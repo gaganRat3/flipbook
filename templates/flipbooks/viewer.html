@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ flipbook.title }} - Flipbook Viewer</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #f0f0f0;
+        font-family: Arial, sans-serif;
+      }
+
+      .flipbook-container {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+        height: 700px;
+        margin: 20px auto;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+      }
+
+      .flipbook-pages {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      .page {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: white;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .page-content {
+        width: 100%;
+        height: calc(100% - 60px); /* Account for header */
+        overflow: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .page-image {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+
+      .page-text {
+        padding: 20px;
+        text-align: center;
+      }
+
+      .page-header {
+        padding: 10px;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        text-align: center;
+      }
+
+      .controls {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+      }
+
+      .control-btn {
+        margin: 0 5px;
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .flipbook-header {
+        text-align: center;
+        padding: 15px;
+        background-color: #007bff;
+        color: white;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .page-number-indicator {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.5);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="flipbook-header">
+      <h3>{{ flipbook.title }}</h3>
+    </div>
+
+    <div class="flipbook-container">
+      <div class="flipbook-pages" id="flipbookPages">
+        {% for page in pages %}
+        <div class="page" id="page-{{ page.page_number }}">
+          <div class="page-header">
+            <h5>
+              {{ page.title|default:"Page
+              "|add:page.page_number|stringformat:"s" }}
+            </h5>
+          </div>
+          <div class="page-content">
+            {% if page.image %}
+            <img
+              src="{{ page.image.url }}"
+              alt="Page {{ page.page_number }}"
+              class="page-image"
+            />
+            {% endif %} {% if page.content %}
+            <div class="page-text">{{ page.content|linebreaks }}</div>
+            {% endif %}
+          </div>
+          <div class="page-number-indicator">
+            {{ page.page_number }} / {{ pages|length }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary control-btn" id="prevBtn">
+        <i class="fas fa-arrow-left"></i>
+      </button>
+      <button class="btn btn-primary control-btn" id="nextBtn">
+        <i class="fas fa-arrow-right"></i>
+      </button>
+      <button class="btn btn-success control-btn" id="playBtn">
+        <i class="fas fa-play"></i>
+      </button>
+      <button class="btn btn-info control-btn" id="homeBtn">
+        <i class="fas fa-home"></i>
+      </button>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        const pages = document.querySelectorAll(".page");
+        const prevBtn = document.getElementById("prevBtn");
+        const nextBtn = document.getElementById("nextBtn");
+        const playBtn = document.getElementById("playBtn");
+        const homeBtn = document.getElementById("homeBtn");
+        let currentPageIndex = 0;
+        let autoPlayInterval = null;
+        let isPlaying = false;
+
+        // Initialize pages
+        function initPages() {
+          pages.forEach((page, index) => {
+            if (index === 0) {
+              page.style.display = "flex";
+            } else {
+              page.style.display = "none";
+            }
+          });
+        }
+
+        // Show specific page
+        function showPage(index) {
+          pages.forEach((page, i) => {
+            page.style.display = i === index ? "flex" : "none";
+          });
+          currentPageIndex = index;
+        }
+
+        // Next page
+        function nextPage() {
+          if (currentPageIndex < pages.length - 1) {
+            showPage(currentPageIndex + 1);
+          }
+        }
+
+        // Previous page
+        function prevPage() {
+          if (currentPageIndex > 0) {
+            showPage(currentPageIndex - 1);
+          }
+        }
+
+        // Toggle auto play
+        function toggleAutoPlay() {
+          if (isPlaying) {
+            clearInterval(autoPlayInterval);
+            playBtn.innerHTML = '<i class="fas fa-play"></i>';
+            isPlaying = false;
+          } else {
+            autoPlayInterval = setInterval(nextPage, 3000); // Change page every 3 seconds
+            playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+            isPlaying = true;
+          }
+        }
+
+        // Go to home
+        function goToHome() {
+          window.location.href = "/";
+        }
+
+        // Event listeners
+        prevBtn.addEventListener("click", prevPage);
+        nextBtn.addEventListener("click", nextPage);
+        playBtn.addEventListener("click", toggleAutoPlay);
+        homeBtn.addEventListener("click", goToHome);
+
+        // Keyboard navigation
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft") {
+            prevPage();
+          } else if (e.key === "ArrowRight") {
+            nextPage();
+          } else if (e.key === " ") {
+            // Space bar
+            toggleAutoPlay();
+          }
+        });
+
+        // Initialize
+        initPages();
+      });
+    </script>
+  </body>
+</html>

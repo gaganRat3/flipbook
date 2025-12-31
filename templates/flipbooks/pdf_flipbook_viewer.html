@@ -1,0 +1,944 @@
+{% extends 'base.html' %} {% block title %}{{ pdf_doc.title }} - Flipbook
+Viewer{% endblock %} {% block extra_css %}
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 40px 20px;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .flipbook-header {
+    text-align: center;
+    color: white;
+    margin-bottom: 40px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .flipbook-header h1 {
+    font-size: 2.5em;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .flipbook-header p {
+    font-size: 1.1em;
+    opacity: 0.95;
+  }
+
+  .flipbook-container {
+    max-width: 1100px;
+    margin: 0 auto 50px;
+    perspective: 1000px;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .book-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+  }
+
+  .pages-wrapper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+
+  .page {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+    pointer-events: none;
+  }
+
+  .page.active {
+    opacity: 1;
+    pointer-events: auto;
+    animation: slideIn 0.5s ease-in-out;
+  }
+
+  .page.prev {
+    animation: slideOutLeft 0.5s ease-in-out;
+  }
+
+  .page img {
+    max-width: 95%;
+    max-height: 95%;
+    object-fit: contain;
+    user-select: none;
+    border-radius: 8px;
+  }
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateX(40px) rotateY(8deg);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0) rotateY(0deg);
+    }
+  }
+
+  @keyframes slideOutLeft {
+    from {
+      opacity: 1;
+      transform: translateX(0) rotateY(0deg);
+    }
+    to {
+      opacity: 0;
+      transform: translateX(-40px) rotateY(-8deg);
+    }
+  }
+
+  .controls-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .page-info-top {
+    text-align: center;
+    color: white;
+    font-size: 1.1em;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .page-slider-container {
+    margin-bottom: 25px;
+  }
+
+  .page-slider-container input {
+    width: 100%;
+    cursor: pointer;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.25);
+    border-radius: 4px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+
+  .page-slider-container input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .page-slider-container input::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .page-slider-container input::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    background: white;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s ease;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 25px;
+    flex-wrap: nowrap;
+  }
+
+  .btn {
+    padding: 13px 28px;
+    border: none;
+    border-radius: 50px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: white;
+  }
+
+  .btn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn-prev,
+  .btn-next {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-width: 140px;
+    justify-content: center;
+  }
+
+  .btn-prev:disabled,
+  .btn-next:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  #bookmarkBtn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    min-width: 120px;
+  }
+
+  #bookmarkBtn.bookmarked {
+    background: linear-gradient(135deg, #f5a623 0%, #ff6b6b 100%);
+  }
+
+  #bookmarkIcon {
+    transition: all 0.3s ease;
+  }
+
+  .btn-download {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
+
+  .btn-home {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  }
+
+  .btn-bookmark {
+    background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+    padding: 13px 28px;
+    position: relative;
+  }
+
+  .btn-bookmark.active {
+    background: linear-gradient(135deg, #f5a623 0%, #f8860f 100%);
+  }
+
+  .bookmark-count {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    text-align: center;
+    font-size: 0.85em;
+    margin-left: 5px;
+  }
+
+  .bookmarks-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    min-width: 200px;
+    max-height: 300px;
+    overflow-y: auto;
+    z-index: 1000;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .bookmarks-dropdown.show {
+    display: block;
+    animation: slideDown 0.3s ease-out;
+  }
+
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  }
+
+  .bookmarks-header {
+    padding: 12px 15px;
+    border-bottom: 2px solid #f0f0f0;
+    font-weight: 600;
+    color: #333;
+    text-align: center;
+    font-size: 0.95em;
+  }
+
+  .bookmark-item {
+    padding: 10px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bookmark-item:last-child {
+    border-bottom: none;
+  }
+
+  .bookmark-item:hover {
+    background-color: #f5f5f5;
+  }
+
+  .bookmark-item.current {
+    background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%);
+    color: white;
+  }
+
+  .bookmark-item-text {
+    flex: 1;
+  }
+
+  .bookmark-item-page {
+    font-weight: 600;
+    font-size: 0.95em;
+  }
+
+  .bookmark-item-icon {
+    margin-right: 8px;
+    color: #f5a623;
+  }
+
+  .bookmark-item.current .bookmark-item-icon {
+    color: white;
+  }
+
+  .bookmarks-empty {
+    padding: 20px 15px;
+    text-align: center;
+    color: #999;
+    font-size: 0.9em;
+  }
+
+  @media (max-width: 768px) {
+    body {
+      padding: 20px 15px;
+    }
+
+    .flipbook-header h1 {
+      font-size: 1.8em;
+    }
+
+    .flipbook-header {
+      margin-bottom: 25px;
+    }
+
+    .flipbook-container {
+      margin-bottom: 30px;
+    }
+
+    .book-container {
+      aspect-ratio: 9 / 12;
+      border-radius: 10px;
+    }
+
+    .controls {
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: nowrap;
+    }
+
+    .btn {
+      padding: 10px 12px;
+      font-size: 0.85em;
+      flex: 1 1 auto;
+      min-width: 80px;
+    }
+
+    .btn-prev,
+    .btn-next {
+      min-width: unset;
+    }
+
+    #bookmarkBtn {
+      min-width: 100px;
+    }
+
+    .bookmarks-dropdown {
+      position: fixed;
+      top: auto;
+      bottom: 120px;
+      left: 10px;
+      right: 10px;
+      transform: none;
+      max-width: none;
+      max-height: 250px;
+      border-radius: 12px;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page-slider-container {
+      margin-bottom: 15px;
+      padding: 0 10px;
+      width: 100%;
+    }
+
+    .page-info-top {
+      font-size: 1em;
+      margin-bottom: 15px;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 15px 12px;
+    }
+
+    .flipbook-header h1 {
+      font-size: 1.5em;
+    }
+
+    .flipbook-header p {
+      font-size: 0.95em;
+    }
+
+    .flipbook-container {
+      margin-bottom: 20px;
+    }
+
+    .book-container {
+      aspect-ratio: 9 / 13;
+      border-radius: 8px;
+    }
+
+    .controls {
+      gap: 6px;
+      flex-wrap: nowrap;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 9px 10px;
+      font-size: 0.8em;
+      border-radius: 35px;
+      flex: 1 1 auto;
+      min-width: auto;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn i {
+      font-size: 14px;
+    }
+
+    #bookmarkBtn {
+      min-width: 70px !important;
+      flex: 1 1 auto;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      z-index: 100;
+    }
+
+    #bookmarkBtn.bookmarked {
+      background: linear-gradient(135deg, #f5a623 0%, #ff6b6b 100%) !important;
+    }
+
+    #bookmarkText {
+      display: inline;
+    }
+
+    .bookmarks-dropdown {
+      bottom: 110px;
+      left: 8px;
+      right: 8px;
+      max-height: 200px;
+      border-radius: 10px;
+      font-size: 0.9em;
+      z-index: 999;
+    }
+
+    .page-info-top {
+      font-size: 0.9em;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+
+    .page-slider-container {
+      margin-bottom: 12px;
+      padding: 0 5px;
+      width: 100%;
+    }
+
+    .page-slider-container input {
+      height: 6px;
+    }
+
+    .page-slider-container input::-webkit-slider-thumb {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    body {
+      padding: 12px 10px;
+    }
+
+    .flipbook-header {
+      margin-bottom: 15px;
+    }
+
+    .flipbook-header h1 {
+      font-size: 1.2em;
+    }
+
+    .flipbook-header p {
+      font-size: 0.85em;
+    }
+
+    .flipbook-container {
+      margin-bottom: 15px;
+    }
+
+    .book-container {
+      aspect-ratio: 3 / 4;
+      border-radius: 6px;
+    }
+
+    .controls {
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+
+    .btn {
+      padding: 8px 8px;
+      font-size: 0.75em;
+      border-radius: 30px;
+      flex: 1 1 auto;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn i {
+      font-size: 12px;
+    }
+
+    #bookmarkBtn {
+      min-width: 60px !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+      z-index: 100;
+    }
+
+    #bookmarkBtn.bookmarked {
+      background: linear-gradient(135deg, #f5a623 0%, #ff6b6b 100%) !important;
+    }
+
+    #bookmarkText {
+      display: none;
+    }
+
+    .page-info-top {
+      font-size: 0.85em;
+      margin-bottom: 10px;
+      width: 100%;
+    }
+
+    .page-slider-container {
+      margin-bottom: 10px;
+      padding: 0 3px;
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="flipbook-header">
+  <h1>{{ pdf_doc.title }}</h1>
+  <p>Interactive Flipbook Viewer</p>
+</div>
+
+<div class="flipbook-container">
+  <div class="book-container">
+    <div class="pages-wrapper" id="pagesWrapper">
+      {% for page in pages %}
+      <div
+        class="page {% if forloop.first %}active{% endif %}"
+        data-page="{{ page.page_num }}"
+      >
+        <img
+          data-src="{{ page.image_url }}"
+          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
+          alt="Page {{ page.page_num }}"
+          loading="lazy"
+          class="page-image"
+        />
+        <div
+          class="page-loader"
+          style="text-align: center; padding: 20px; color: #999"
+        >
+          <i class="fas fa-spinner fa-spin"></i> Loading...
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="controls-wrapper">
+  <div class="page-info-top">
+    Page <span id="pageNumber">1</span> of
+    <span id="totalPages">{{ total_pages }}</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-prev" id="prevBtn" onclick="previousPage()">
+      <i class="fas fa-chevron-left"></i> Previous
+    </button>
+
+    <button
+      class="btn"
+      id="bookmarkBtn"
+      onclick="toggleBookmark()"
+      style="
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+      "
+    >
+      <i class="fas fa-bookmark" id="bookmarkIcon"></i>
+      <span id="bookmarkText">Bookmark</span>
+    </button>
+
+    <button class="btn btn-next" id="nextBtn" onclick="nextPage()">
+      Next <i class="fas fa-chevron-right"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+  let currentPage = 1;
+  const totalPages = {{ total_pages }};
+  const pdfId = {{ pdf_doc.pk }};
+  let bookmarks = {{ bookmarks|safe }};
+  let isDropdownOpen = false;
+  let lastClickTime = 0;
+
+  function updatePage() {
+    document.querySelectorAll('.page').forEach((page, index) => {
+      page.classList.remove('active', 'prev');
+      if (index + 1 === currentPage) {
+        page.classList.add('active');
+      } else if (index + 1 < currentPage) {
+        page.classList.add('prev');
+      }
+    });
+
+    document.getElementById('pageNumber').textContent = currentPage;
+    document.getElementById('prevBtn').disabled = currentPage === 1;
+    document.getElementById('nextBtn').disabled = currentPage === totalPages;
+
+    // Update navbar bookmarks
+    updateNavBookmarks();
+
+    // Update bookmark button state
+    updateBookmarkButtonState();
+  }
+
+  function updateNavBookmarks() {
+    const navBookmarkBtn = document.getElementById('navBookmarkBtn');
+    if (!navBookmarkBtn) return;
+
+    const navBookmarkCount = document.getElementById('navBookmarkCount');
+    const navBookmarksList = document.getElementById('navBookmarksList');
+
+    // Update count badge
+    if (bookmarks.length > 0) {
+      navBookmarkCount.textContent = bookmarks.length;
+      navBookmarkCount.style.display = 'inline-block';
+    } else {
+      navBookmarkCount.style.display = 'none';
+    }
+
+    // Update bookmark list
+    if (bookmarks.length === 0) {
+      navBookmarksList.innerHTML = '<div style="padding: 20px 15px; text-align: center; color: #999; font-size: 0.9em;">No bookmarks yet</div>';
+      return;
+    }
+
+    let html = '';
+    bookmarks.forEach(pageNum => {
+      const isCurrent = pageNum === currentPage;
+      html += `
+        <div style="padding: 10px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: all 0.2s ease; ${isCurrent ? 'background: #f0f0f0; color: #0066cc; font-weight: 600;' : 'color: #333;'}" onclick="goToBookmarkedPageFromNav(${pageNum})">
+          <i class="fas fa-bookmark" style="margin-right: 8px; color: ${isCurrent ? '#0066cc' : '#f5a623'};"></i>
+          Page ${pageNum}
+          ${isCurrent ? ' <i class="fas fa-check" style="float: right;"></i>' : ''}
+        </div>
+      `;
+    });
+
+    navBookmarksList.innerHTML = html;
+  }
+
+  function handleNavBookmarkClick(event) {
+    event.stopPropagation();
+    const dropdown = document.getElementById('navBookmarksDropdown');
+    const isOpen = dropdown.style.display !== 'none';
+
+    if (isOpen) {
+      dropdown.style.display = 'none';
+    } else {
+      dropdown.style.display = 'block';
+    }
+  }
+
+  function goToBookmarkedPageFromNav(pageNum) {
+    currentPage = pageNum;
+    updatePage();
+    document.getElementById('navBookmarksDropdown').style.display = 'none';
+  }
+
+  function toggleBookmark() {
+    const url = `/pdf/${pdfId}/bookmark/${currentPage}/`;
+
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        if (data.is_bookmarked) {
+          bookmarks.push(currentPage);
+          bookmarks.sort((a, b) => a - b);
+        } else {
+          bookmarks = bookmarks.filter(p => p !== currentPage);
+        }
+        updateNavBookmarks();
+        updateBookmarkButtonState();
+      }
+    })
+    .catch(error => console.error('Error:', error));
+  }
+
+  function updateBookmarkButtonState() {
+    const bookmarkBtn = document.getElementById('bookmarkBtn');
+    const mobileBookmarkBtn = document.getElementById('mobileBookmarkBtn');
+    const bookmarkIcon = document.getElementById('bookmarkIcon');
+    const mobileBookmarkIcon = document.getElementById('mobileBookmarkIcon');
+
+    const isBookmarked = bookmarks.includes(currentPage);
+
+    if (bookmarkBtn) {
+      if (isBookmarked) {
+        bookmarkBtn.classList.add('bookmarked');
+        bookmarkIcon.style.color = '#ffeb3b';
+      } else {
+        bookmarkBtn.classList.remove('bookmarked');
+        bookmarkIcon.style.color = 'white';
+      }
+    }
+
+    if (mobileBookmarkBtn) {
+      if (isBookmarked) {
+        mobileBookmarkBtn.style.background = 'linear-gradient(135deg, #f5a623 0%, #ff6b6b 100%)';
+        mobileBookmarkIcon.style.color = '#ffeb3b';
+      } else {
+        mobileBookmarkBtn.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        mobileBookmarkIcon.style.color = 'white';
+      }
+    }
+
+    // Update mobile badge count
+    const mobileBadge = document.getElementById('mobileBookmarkCountBadge');
+    if (mobileBadge) {
+      if (bookmarks.length > 0) {
+        mobileBadge.textContent = bookmarks.length;
+        mobileBadge.style.display = 'flex';
+      } else {
+        mobileBadge.style.display = 'none';
+      }
+    }
+  }
+
+  function showNavBookmarks() {
+    const dropdown = document.getElementById('mobileBookmarksDropdown');
+    const bookmarksList = document.getElementById('mobileBookmarksList');
+
+    if (bookmarks.length === 0) {
+      bookmarksList.innerHTML = '<div style="padding: 20px 15px; text-align: center; color: #999; font-size: 0.95em;">No bookmarks yet</div>';
+    } else {
+      let html = '';
+      bookmarks.forEach(pageNum => {
+        const isCurrent = pageNum === currentPage;
+        html += `
+          <div style="padding: 12px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: all 0.2s ease; ${isCurrent ? 'background: #f0f0f0; color: #0066cc; font-weight: 600;' : 'color: #333;'}" onclick="goToPage(${pageNum}); closeMobileBookmarks();">
+            <i class="fas fa-bookmark" style="margin-right: 10px; color: ${isCurrent ? '#0066cc' : '#f5a623'};"></i>
+            Page ${pageNum}
+            ${isCurrent ? ' <i class="fas fa-check" style="float: right;"></i>' : ''}
+          </div>
+        `;
+      });
+      bookmarksList.innerHTML = html;
+    }
+
+    dropdown.style.display = 'block';
+  }
+
+  function closeMobileBookmarks() {
+    document.getElementById('mobileBookmarksDropdown').style.display = 'none';
+  }
+
+  function goToPage(pageNum) {
+    currentPage = pageNum;
+    updatePage();
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  function nextPage() {
+    if (currentPage < totalPages) {
+      currentPage++;
+      updatePage();
+    }
+  }
+
+  function previousPage() {
+    if (currentPage > 1) {
+      currentPage--;
+      updatePage();
+    }
+  }
+
+  // Close dropdown when clicking outside
+  document.addEventListener('click', (event) => {
+    const dropdown = document.getElementById('navBookmarksDropdown');
+    const navBookmarkBtn = document.getElementById('navBookmarkBtn');
+
+    if (dropdown && !dropdown.contains(event.target) && event.target !== navBookmarkBtn && !navBookmarkBtn.contains(event.target)) {
+      dropdown.style.display = 'none';
+    }
+  });
+
+  // Close on touch outside for mobile
+  document.addEventListener('touchend', (event) => {
+    const dropdown = document.getElementById('navBookmarksDropdown');
+    const navBookmarkBtn = document.getElementById('navBookmarkBtn');
+
+    if (dropdown && dropdown.style.display !== 'none') {
+      if (!dropdown.contains(event.target) && event.target !== navBookmarkBtn && !navBookmarkBtn.contains(event.target)) {
+        dropdown.style.display = 'none';
+      }
+    }
+  });
+
+  // Keyboard navigation for bookmarks
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') {
+      nextPage();
+    } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+      previousPage();
+    } else if (event.key === 'b' || event.key === 'B') {
+      // Press 'B' to toggle bookmark
+      toggleBookmark();
+    }
+  });
+
+  // Progressive image loading
+  function loadPageImages() {
+    const pageImages = document.querySelectorAll('.page-image');
+
+    const imageObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const img = entry.target;
+          const src = img.dataset.src;
+
+          if (src) {
+            img.src = src;
+            img.onload = function() {
+              img.classList.add('loaded');
+              const loader = img.parentElement.querySelector('.page-loader');
+              if (loader) loader.style.display = 'none';
+            };
+            observer.unobserve(img);
+          }
+        }
+      });
+    }, {
+      rootMargin: '50px'  // Start loading 50px before entering viewport
+    });
+
+    pageImages.forEach(img => imageObserver.observe(img));
+  }
+
+  // Initialize
+  updatePage();
+  loadPageImages();
+</script>
+{% endblock %}

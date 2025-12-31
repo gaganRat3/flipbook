@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings for {{ flipbook.title }}{% endblock %}
+
+{% block content %}
+<h1>Settings for {{ flipbook.title }}</h1>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5>Flipbook Appearance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Page Turn Effect</label>
+                        <select name="page_turn_effect" class="form-select">
+                            <option value="flip" {% if settings.page_turn_effect == 'flip' %}selected{% endif %}>Flip</option>
+                            <option value="slide" {% if settings.page_turn_effect == 'slide' %}selected{% endif %}>Slide</option>
+                            <option value="fade" {% if settings.page_turn_effect == 'fade' %}selected{% endif %}>Fade</option>
+                            <option value="zoom" {% if settings.page_turn_effect == 'zoom' %}selected{% endif %}>Zoom</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Background Color</label>
+                        <input type="color" name="background_color" value="{{ settings.background_color }}" class="form-control form-control-color">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" name="enable_download" class="form-check-input" id="enable_download" {% if settings.enable_download %}checked{% endif %}>
+                                <label class="form-check-label" for="enable_download">Enable Download</label>
+                            </div>
+                            
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" name="show_navigation" class="form-check-input" id="show_navigation" {% if settings.show_navigation %}checked{% endif %}>
+                                <label class="form-check-label" for="show_navigation">Show Navigation Controls</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" name="enable_sharing" class="form-check-input" id="enable_sharing" {% if settings.enable_sharing %}checked{% endif %}>
+                                <label class="form-check-label" for="enable_sharing">Enable Sharing</label>
+                            </div>
+                            
+                            <div class="mb-3 form-check">
+                                <input type="checkbox" name="auto_flip" class="form-check-input" id="auto_flip" {% if settings.auto_flip %}checked{% endif %}>
+                                <label class="form-check-label" for="auto_flip">Auto Flip Pages</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="auto_flip_interval" class="form-label">Auto Flip Interval (seconds)</label>
+                        <input type="number" name="auto_flip_interval" class="form-control" value="{{ settings.auto_flip_interval }}" min="1" max="60">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Share & Embed</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Share Link</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="share-link" value="" readonly>
+                            <button class="btn btn-outline-secondary" type="button" onclick="copyToClipboard()">Copy</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Embed Code</label>
+                        <textarea class="form-control" rows="3" id="embed-code" readonly></textarea>
+                    </div>
+                    
+                    <button type="button" class="btn btn-primary w-100" onclick="generateShareLink()">
+                        <i class="fas fa-link"></i> Generate Share Link
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> Save Settings
+        </button>
+        <a href="{% url 'flipbook_detail' flipbook.pk %}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+<script>
+function generateShareLink() {
+    fetch('{% url "create_share_link" flipbook.pk %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('share-link').value = data.share_url;
+        document.getElementById('embed-code').value = '<iframe src="' + data.share_url + '" width="100%" height="600px"></iframe>';
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function copyToClipboard() {
+    const shareLink = document.getElementById('share-link');
+    shareLink.select();
+    document.execCommand('copy');
+    
+    // Show feedback
+    const originalText = document.querySelector('button[onclick="copyToClipboard()"]').textContent;
+    document.querySelector('button[onclick="copyToClipboard()"]').textContent = 'Copied!';
+    setTimeout(() => {
+        document.querySelector('button[onclick="copyToClipboard()"]').textContent = originalText;
+    }, 2000);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+
+{% block title %}Bookmarked Pages - {{ pdf_doc.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  .bookmarks-container {
+    padding: 40px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+  }
+
+  .bookmarks-header {
+    text-align: center;
+    color: white;
+    margin-bottom: 40px;
+  }
+
+  .bookmarks-header h1 {
+    font-size: 2.5em;
+    font-weight: 700;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  }
+
+  .bookmarks-header p {
+    font-size: 1.1em;
+    opacity: 0.95;
+  }
+
+  .bookmark-count-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    margin-left: 10px;
+  }
+
+  .bookmarks-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+  }
+
+  .bookmark-card {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .bookmark-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  .bookmark-image-container {
+    flex: 1;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-height: 250px;
+    position: relative;
+  }
+
+  .bookmark-image-container img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .bookmark-image-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-size: 3em;
+  }
+
+  .bookmark-info {
+    padding: 15px;
+    background: white;
+    border-top: 2px solid #f0f0f0;
+  }
+
+  .bookmark-page-number {
+    font-size: 1.3em;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 10px;
+  }
+
+  .bookmark-meta {
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 12px;
+  }
+
+  .bookmark-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-view, .btn-remove {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.9em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn-view {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .btn-view:hover {
+    transform: scale(1.05);
+  }
+
+  .btn-remove {
+    background: #f0f0f0;
+    color: #d32f2f;
+  }
+
+  .btn-remove:hover {
+    background: #ffebee;
+  }
+
+  .bookmarks-empty {
+    text-align: center;
+    color: white;
+    padding: 60px 20px;
+  }
+
+  .bookmarks-empty i {
+    font-size: 4em;
+    margin-bottom: 20px;
+    opacity: 0.7;
+  }
+
+  .bookmarks-empty h2 {
+    font-size: 1.8em;
+    margin-bottom: 10px;
+  }
+
+  .bookmarks-empty p {
+    font-size: 1.1em;
+    opacity: 0.8;
+  }
+
+  .back-button {
+    display: inline-block;
+    margin-bottom: 30px;
+    color: white;
+    text-decoration: none;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    transition: all 0.2s ease;
+  }
+
+  .back-button:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    text-decoration: none;
+  }
+
+  @media (max-width: 768px) {
+    .bookmarks-grid {
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+    }
+
+    .bookmarks-header h1 {
+      font-size: 1.8em;
+    }
+
+    .bookmark-image-container {
+      min-height: 180px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .bookmarks-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .bookmarks-header h1 {
+      font-size: 1.4em;
+    }
+
+    .bookmark-count-badge {
+      display: block;
+      margin-left: 0;
+      margin-top: 10px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bookmarks-container">
+  <a href="{% url 'pdf_viewer' pdf_doc.pk %}" class="back-button">
+    <i class="fas fa-arrow-left"></i> Back to PDF
+  </a>
+
+  <div class="bookmarks-header">
+    <h1>📌 Bookmarked Pages
+      <span class="bookmark-count-badge">{{ total_bookmarks }} page{{ total_bookmarks|pluralize }}</span>
+    </h1>
+    <p>{{ pdf_doc.title }}</p>
+  </div>
+
+  {% if bookmarked_pages %}
+  <div class="bookmarks-grid">
+    {% for page in bookmarked_pages %}
+    <div class="bookmark-card">
+      <div class="bookmark-image-container">
+        {% if page.image_url %}
+          <img src="{{ page.image_url }}" alt="Page {{ page.page_num }}">
+        {% else %}
+          <div class="bookmark-image-placeholder">
+            <i class="fas fa-file-pdf"></i>
+          </div>
+        {% endif %}
+      </div>
+      <div class="bookmark-info">
+        <div class="bookmark-page-number">Page {{ page.page_num }}</div>
+        <div class="bookmark-meta">
+          Bookmarked on {{ page.bookmark.created_at|date:"M d, Y" }}
+        </div>
+        <div class="bookmark-actions">
+          <a href="{% url 'pdf_viewer' pdf_doc.pk %}?page={{ page.page_num }}" class="btn-view">
+            <i class="fas fa-eye"></i> View
+          </a>
+          <button class="btn-remove" onclick="removeBookmark({{ pdf_doc.pk }}, {{ page.page_num }})">
+            <i class="fas fa-trash"></i> Remove
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bookmarks-empty">
+    <i class="fas fa-bookmark"></i>
+    <h2>No Bookmarks Yet</h2>
+    <p>You haven't bookmarked any pages in this PDF.</p>
+    <a href="{% url 'pdf_viewer' pdf_doc.pk %}" class="back-button" style="margin-top: 30px;">
+      Go to PDF and Add Bookmarks
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  function removeBookmark(pdfId, pageNum) {
+    const url = `/pdf/${pdfId}/bookmark/${pageNum}/`;
+    
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        // Reload the page
+        location.reload();
+      }
+    })
+    .catch(error => console.error('Error:', error));
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+</script>
+{% endblock %}

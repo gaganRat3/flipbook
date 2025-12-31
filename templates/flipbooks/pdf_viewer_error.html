@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Error - PDF Viewer{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+  <div class="alert alert-danger" role="alert">
+    <h4 class="alert-heading">Error Loading PDF</h4>
+    <p>{{ error }}</p>
+    <hr>
+    <a href="{% url 'pdf_list' %}" class="btn btn-primary">Back to PDF Library</a>
+  </div>
+</div>
+{% endblock %}

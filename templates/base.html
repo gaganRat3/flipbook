@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}PDF Viewer{% endblock %}</title>
+    {% csrf_token %}
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/flipbook/0.1.0/flipbook.min.css"
+    />
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'pdf_list' %}">
+          <i class="fas fa-book-open"></i> PDF Viewer
+        </a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            {% if user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'pdf_list' %}">PDF Documents</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'flipbook_list' %}"
+                >My Flipbooks</a
+              >
+            </li>
+            <li class="nav-item">
+              <a
+                class="nav-link dropdown-toggle"
+                href="#"
+                role="button"
+                data-bs-toggle="dropdown"
+              >
+                {{ user.username }}
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="#">Profile</a></li>
+                <li>
+                  <a class="dropdown-item" href="{% url 'logout' %}">Logout</a>
+                </li>
+              </ul>
+            </li>
+            {% else %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'pdf_list' %}">PDF Documents</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'login' %}">Login</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'register' %}">Register</a>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile Bookmarks Button (always visible when viewing PDF) -->
+    {% if pdf_doc %}
+    <div
+      id="mobileBookmarkContainer"
+      style="
+        position: fixed;
+        top: 70px;
+        right: 10px;
+        z-index: 999;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      "
+    >
+      <button
+        id="mobileBookmarkBtn"
+        onclick="mobileToggleBookmark()"
+        style="
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          border: none;
+          border-radius: 50px;
+          padding: 10px 15px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.9em;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        "
+      >
+        <i class="fas fa-bookmark" id="mobileBookmarkIcon"></i>
+        <span id="mobileBookmarkText" style="display: none">Bookmark</span>
+      </button>
+      <button
+        id="mobileViewBookmarksBtn"
+        onclick="showNavBookmarks()"
+        style="
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          border: none;
+          border-radius: 50%;
+          width: 40px;
+          height: 40px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.1em;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        "
+      >
+        <i class="fas fa-list"></i>
+        <span
+          id="mobileBookmarkCountBadge"
+          style="
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ff6b6b;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: bold;
+          "
+          >0</span
+        >
+      </button>
+    </div>
+
+    <!-- Mobile Bookmarks Dropdown -->
+    <div
+      id="mobileBookmarksDropdown"
+      style="
+        position: fixed;
+        bottom: 100px;
+        left: 0;
+        right: 0;
+        background: white;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -2px 20px rgba(0, 0, 0, 0.15);
+        max-height: 45vh;
+        overflow-y: auto;
+        z-index: 998;
+        display: none;
+      "
+    >
+      <div
+        style="
+          padding: 16px;
+          border-bottom: 2px solid #f0f0f0;
+          font-weight: 600;
+          color: #333;
+          text-align: center;
+          font-size: 1em;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          position: sticky;
+          top: 0;
+          background: white;
+          border-radius: 16px 16px 0 0;
+        "
+      >
+        <span>Bookmarked Pages</span>
+        <button
+          onclick="closeMobileBookmarks()"
+          style="
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2em;
+            color: #999;
+          "
+        >
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="mobileBookmarksList"></div>
+    </div>
+    {% endif %}
+
+    <main class="container mt-4">
+      {% if messages %} {% for message in messages %}
+      <div
+        class="alert alert-{{ message.tags }} alert-dismissible fade show"
+        role="alert"
+      >
+        {{ message }}
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+        ></button>
+      </div>
+      {% endfor %} {% endif %} {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer mt-5 py-3 bg-light">
+      <div class="container text-center">
+        <span class="text-muted">© 2025 PDF Viewer. All rights reserved.</span>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+      // Global bookmark functions for mobile
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== "") {
+          const cookies = document.cookie.split(";");
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === name + "=") {
+              cookieValue = decodeURIComponent(
+                cookie.substring(name.length + 1)
+              );
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+
+      // Mobile bookmark function - works independently
+      function mobileToggleBookmark() {
+        if (
+          typeof currentPage === "undefined" ||
+          typeof pdfId === "undefined"
+        ) {
+          console.error("PDF not loaded yet");
+          return;
+        }
+
+        const url = `/pdf/${pdfId}/bookmark/${currentPage}/`;
+        const csrfToken =
+          document.querySelector("[name=csrfmiddlewaretoken]")?.value ||
+          getCookie("csrftoken");
+
+        fetch(url, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": csrfToken,
+            "Content-Type": "application/json",
+          },
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              console.log("Bookmark toggled successfully");
+              // Call the main toggleBookmark if it exists
+              if (typeof toggleBookmark === "function") {
+                toggleBookmark();
+              }
+            } else {
+              alert("Failed to bookmark page");
+            }
+          })
+          .catch((error) => {
+            console.error("Error:", error);
+            alert("Error bookmarking page");
+          });
+      }
+    </script>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

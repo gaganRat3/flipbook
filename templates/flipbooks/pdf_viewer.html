@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ pdf_doc.title }} - PDF Viewer</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #f0f0f0;
+        font-family: Arial, sans-serif;
+      }
+
+      .pdf-header {
+        text-align: center;
+        padding: 15px;
+        background-color: #007bff;
+        color: white;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .pdf-container {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+        margin: 20px auto;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+        background-color: white;
+      }
+
+      .pdf-viewer {
+        width: 100%;
+        height: 600px;
+        border: none;
+      }
+
+      .controls {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+        display: flex;
+        gap: 10px;
+      }
+
+      .control-btn {
+        border-radius: 50%;
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      }
+
+      .control-btn:hover {
+        transform: scale(1.1);
+        text-decoration: none;
+      }
+
+      .control-btn i {
+        font-size: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pdf-header">
+      <h3>{{ pdf_doc.title }}</h3>
+    </div>
+
+    <div class="pdf-container">
+      <embed
+        class="pdf-viewer"
+        src="{% url 'serve_pdf' pdf_doc.pk %}"
+        type="application/pdf"
+      />
+    </div>
+
+    <div class="controls">
+      <a
+        href="{{ pdf_doc.pdf_file.url }}"
+        download
+        class="btn btn-primary control-btn"
+        title="Download PDF"
+      >
+        <i class="fas fa-download"></i>
+      </a>
+      <a href="{% url 'pdf_list' %}" class="btn btn-info control-btn" title="Home">
+        <i class="fas fa-home"></i>
+      </a>
+    </div>
+  </body>
+</html>
